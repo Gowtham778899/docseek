@@ -1,0 +1,9 @@
+{
+  "name": "docseek",
+  "version": "1.0.0",
+  "description": "DocSeek: BM25 PDF search engine with accounts and a Node backend (no dependencies)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

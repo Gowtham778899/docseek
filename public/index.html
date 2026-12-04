@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DocSeek · Mini Search Engine</title>
+<style>
+:root{--bg:#070a12;--glass:rgba(18,24,42,.6);--line:rgba(130,150,255,.16);--text:#e8ecff;--muted:#8b95b8;--violet:#7c5cff;--cyan:#22d3ee;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.blob{position:fixed;border-radius:50%;filter:blur(110px);z-index:0;pointer-events:none;opacity:.35}
+.blob.a{width:460px;height:460px;background:var(--violet);top:-120px;left:-120px}
+.blob.b{width:420px;height:420px;background:var(--cyan);bottom:-140px;right:-100px;opacity:.2}
+h1,h2,h3{font-weight:700;letter-spacing:-.01em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.btn{padding:11px 18px;border-radius:12px;background:linear-gradient(135deg,var(--violet),#4f8bff);font-weight:600;color:#fff;box-shadow:0 8px 24px rgba(124,92,255,.35);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(124,92,255,.5)}
+.btn.ghost{background:rgba(255,255,255,.05);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+input[type=text],input[type=password]{width:100%;padding:13px 15px;border-radius:12px;background:rgba(5,8,18,.7);border:1px solid var(--line);outline:none;transition:border .2s,box-shadow .2s}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 4px rgba(34,211,238,.12)}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+
+/* AUTH */
+#auth{position:relative;z-index:1;min-height:100vh;display:grid;place-items:center;padding:24px}
+.auth-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;width:min(960px,100%);align-items:center}
+.hero-copy h1{font-size:clamp(38px,6vw,64px);line-height:1.02;background:linear-gradient(120deg,#fff,#a5b4fc 40%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-copy p{margin-top:18px;color:var(--muted);font-size:17px;line-height:1.6;max-width:470px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px;color:var(--muted)}
+button.chip{cursor:pointer}
+button.chip:hover{color:#fff;border-color:var(--cyan)}
+.auth-card{padding:32px}
+.tabs{display:flex;background:rgba(5,8,18,.6);border-radius:12px;padding:4px;margin-bottom:22px}
+.tabs button{flex:1;padding:10px;border-radius:9px;color:var(--muted);font-weight:600}
+.tabs button.on{background:rgba(124,92,255,.25);color:#fff}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin:4px 0 10px}
+.err.ok{color:var(--ok)}
+.auth-card .btn{width:100%}
+.demo{margin-top:14px;width:100%;color:var(--cyan);font-size:14px;padding:10px}
+
+/* APP LAYOUT */
+#app{position:relative;z-index:1;display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+aside{padding:22px 16px;border-right:1px solid var(--line);background:rgba(7,10,18,.72);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 10px 22px}
+.brand svg{width:26px;height:31px;filter:drop-shadow(0 0 10px rgba(34,211,238,.45))}
+.brand b{font-size:17px;letter-spacing:.01em}
+.brand small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{width:100%;text-align:left;padding:12px 14px;border-radius:12px;color:var(--muted);display:flex;gap:12px;align-items:center;font-weight:500;transition:.2s}
+.nav button:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.nav button.on{background:linear-gradient(90deg,rgba(124,92,255,.28),rgba(34,211,238,.06));color:#fff;box-shadow:inset 3px 0 0 var(--cyan)}
+.nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+.spacer{flex:1}
+.user{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.avatar{width:36px;height:36px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--cyan));display:grid;place-items:center;font-weight:700}
+.user .who{flex:1;min-width:0}
+.user .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user .who small{color:var(--muted)}
+.icon-btn{padding:7px 10px;border-radius:9px;border:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.icon-btn:hover{color:#fff;background:rgba(255,255,255,.07)}
+.icon-btn.danger:hover{color:var(--bad)}
+main{padding:28px 34px 60px;min-width:0}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;gap:16px;flex-wrap:wrap}
+.clock{color:var(--muted);font-size:14px}
+kbd{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
+.view{animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.welcome{position:relative;overflow:hidden;padding:30px 32px;display:grid;grid-template-columns:1fr 220px;gap:20px;align-items:center;margin-bottom:22px}
+.welcome h2{font-size:30px;margin-top:4px}
+.welcome h2 span{background:linear-gradient(90deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.welcome p{color:var(--muted);margin-top:8px;line-height:1.6}
+.row-btns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+#hero3d{width:220px;height:200px;display:block}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+.stat{padding:18px 20px}
+.stat small{color:var(--muted);font-size:13px}
+.stat b{display:block;font-size:28px;margin-top:6px;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1.2fr;gap:20px;align-items:start}
+.panel{padding:22px}
+.panel h3{margin-bottom:6px;font-size:18px}
+.panel > p{color:var(--muted);font-size:14px;margin-bottom:16px;line-height:1.5}
+.drop{border:1.5px dashed rgba(34,211,238,.4);border-radius:16px;padding:34px 18px;text-align:center;transition:.25s;background:rgba(34,211,238,.03);cursor:pointer}
+.drop.over{border-color:var(--cyan);background:rgba(34,211,238,.12);transform:scale(1.01)}
+.drop .big{font-size:38px;line-height:1;color:var(--cyan)}
+.drop b{display:block;margin-top:12px}
+.doc-list{display:flex;flex-direction:column;gap:10px;max-height:470px;overflow:auto;padding-right:4px}
+.doc-row{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line);transition:.2s}
+.doc-row:hover{border-color:rgba(34,211,238,.4);transform:translateX(3px)}
+.doc-ico{width:32px;height:38px;flex:none;border-radius:6px 10px 6px 6px;background:linear-gradient(160deg,#1e2a55,#0c1228);border:1px solid var(--line);position:relative}
+.doc-ico::after{content:"";position:absolute;left:7px;right:7px;top:13px;height:12px;background:repeating-linear-gradient(#22d3ee 0 2px,transparent 2px 5px);opacity:.6}
+.doc-main{flex:1;min-width:0}
+.doc-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-meta{color:var(--muted);font-size:12.5px;margin-top:3px}
+.badge{font-size:11px;padding:4px 9px;border-radius:999px;font-weight:700;white-space:nowrap}
+.badge.ok{background:rgba(52,211,153,.14);color:var(--ok)}
+.badge.warn{background:rgba(251,191,36,.14);color:var(--warn)}
+.badge.bad{background:rgba(248,113,113,.14);color:var(--bad)}
+.empty{text-align:center;color:var(--muted);padding:40px 16px;border:1px dashed var(--line);border-radius:16px;line-height:1.6}
+
+/* SEARCH */
+.search-hero{padding:26px;margin-bottom:20px;position:relative;z-index:5}
+#sugg{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:40;background:#0d1330;border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden}
+.sg-title{padding:10px 18px 6px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sg-row{display:flex;align-items:center;gap:14px;padding:11px 18px;cursor:pointer;border-top:1px solid rgba(130,150,255,.08)}
+.sg-row:hover,.sg-row.on{background:rgba(124,92,255,.2)}
+.sg-word{font-weight:700;font-size:15.5px;flex:none;min-width:90px}
+.sg-word b{color:var(--cyan)}
+.sg-files{color:var(--muted);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg-files em{font-style:normal;color:#c9d1f0}
+.sg-n{margin-left:auto;flex:none;font-size:12px;color:var(--cyan);white-space:nowrap}
+.search-box{display:flex;gap:12px;align-items:center;position:relative}
+.search-box input{padding:17px 20px 17px 52px;font-size:17px;border-radius:16px}
+.search-box .glyph{position:absolute;left:18px;top:50%;transform:translateY(-50%);width:20px;height:20px;fill:none;stroke:var(--cyan);stroke-width:2;pointer-events:none}
+.search-box .btn{padding:17px 26px;border-radius:16px}
+.hint{margin-top:14px;color:var(--muted);font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.meta-line{color:var(--muted);font-size:13.5px;margin:4px 2px 14px}
+.result{display:grid;grid-template-columns:52px 1fr;gap:16px;padding:20px;margin-bottom:14px;animation:fade .5s both}
+.rank{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,rgba(124,92,255,.35),rgba(34,211,238,.2));border:1px solid var(--line)}
+.result header{display:flex;justify-content:space-between;gap:12px;align-items:center;min-width:0}
+.result h3{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score{font-size:13px;color:var(--cyan);font-weight:700;white-space:nowrap}
+.bar{height:6px;background:rgba(255,255,255,.06);border-radius:9px;margin:10px 0 12px;overflow:hidden}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--cyan));border-radius:9px}
+.snippet{color:#c9d1f0;line-height:1.7;font-size:14.5px;word-break:break-word}
+.snippet mark{background:rgba(34,211,238,.22);color:#fff;border-radius:4px;padding:0 3px;box-shadow:0 0 0 1px rgba(34,211,238,.35) inset}
+.result footer{margin-top:12px;color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* HISTORY */
+.hist{display:flex;align-items:center;gap:12px;padding:15px 18px;margin-bottom:10px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.hist .q{flex:1;font-weight:600;cursor:pointer;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hist .q:hover{color:var(--cyan)}
+.hist small{color:var(--muted);white-space:nowrap}
+
+/* VOICE ORB + AGENT */
+#orb{position:fixed;right:26px;bottom:26px;z-index:20;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,var(--cyan) 18%,var(--violet) 60%,#1a1040);animation:pulse 2.6s infinite}
+#orb.listening{animation:listen .6s infinite alternate}
+@keyframes pulse{0%,100%{box-shadow:0 0 22px rgba(124,92,255,.55)}50%{box-shadow:0 0 42px rgba(34,211,238,.7)}}
+@keyframes listen{from{transform:scale(1)}to{transform:scale(1.12)}}
+#agent{position:fixed;right:26px;bottom:108px;width:360px;max-width:calc(100vw - 40px);z-index:20;display:flex;flex-direction:column;padding:16px;transform-origin:bottom right;transition:opacity .3s,transform .3s}
+#agent.closed{opacity:0;transform:scale(.92) translateY(10px);pointer-events:none}
+.agent-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.agent-head b{display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+#agentLog{flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;min-height:170px;max-height:40vh;padding:4px 2px 10px}
+.msg{padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.5;max-width:90%}
+.msg.bot{background:rgba(124,92,255,.16);align-self:flex-start}
+.msg.me{background:rgba(34,211,238,.13);align-self:flex-end}
+.agent-input{display:flex;gap:8px;margin-top:8px}
+.agent-input input{padding:11px 12px;font-size:14px}
+.round{width:46px;flex:none;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12px;font-weight:700}
+.round.on{background:var(--bad);box-shadow:0 0 16px rgba(248,113,113,.5)}
+.round:disabled{opacity:.4;cursor:not-allowed}
+.toggle-sp{font-size:12px;color:var(--muted);margin-top:10px;display:flex;align-items:center;gap:6px}
+
+/* MODAL / TOAST */
+#modal{position:fixed;inset:0;z-index:50;background:rgba(3,5,12,.7);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px}
+#modal .box{width:min(720px,100%);max-height:80vh;display:flex;flex-direction:column;padding:22px}
+#modal pre{white-space:pre-wrap;word-break:break-word;overflow:auto;background:rgba(3,5,12,.7);padding:16px;border-radius:12px;margin-top:12px;font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#cfd7ff;border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:60;padding:12px 18px;border-radius:12px;background:#111836;border:1px solid var(--line);transition:.35s;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:90vw}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+@media (max-width:900px){
+ .auth-wrap{grid-template-columns:1fr}.hero-copy{display:none}
+ #app{grid-template-columns:1fr}
+ aside{position:relative;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+ .nav{flex-direction:row;flex-wrap:wrap}.nav button{width:auto}.spacer{display:none}
+ .stats{grid-template-columns:repeat(2,1fr)}.grid2,.welcome{grid-template-columns:1fr}#hero3d{display:none}
+ main{padding:20px}
+}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="blob a"></div><div class="blob b"></div>
+
+<!-- LOGIN -->
+<section id="auth">
+ <div class="auth-wrap">
+  <div class="hero-copy">
+   <h1>Search every document in a blink.</h1>
+   <p>DocSeek indexes your notes and files, ranks them by relevance with BM25 scoring, and shows the exact sentence where your words appear. You can also talk to it with the voice agent.</p>
+   <div class="chips">
+    <span class="chip">Relevance ranking</span><span class="chip">Live snippets</span><span class="chip">Voice agent</span><span class="chip">Search history</span><span class="chip">Upload PDFs</span>
+   </div>
+  </div>
+  <div class="glass auth-card">
+   <div class="tabs"><button type="button" id="tabIn" class="on">Sign in</button><button type="button" id="tabUp">Create account</button></div>
+   <form id="authForm" autocomplete="off">
+    <div class="field hidden" id="nameField"><label for="fName">Display name</label><input type="text" id="fName" maxlength="40" placeholder="e.g. Asha Verma"></div>
+    <div class="field"><label for="fUser">Username</label><input type="text" id="fUser" maxlength="20" placeholder="3-20 characters" required></div>
+    <div class="field"><label for="fPass">Password</label><input type="password" id="fPass" placeholder="At least 6 characters" required></div>
+    <div class="err" id="authErr"></div>
+    <button class="btn" id="submitBtn" type="submit">Sign in</button>
+    <button class="btn ghost demo" id="demoBtn" type="button">Try the demo account (demo / demo123)</button>
+   </form>
+  </div>
+ </div>
+</section>
+
+<!-- APP -->
+<section id="app" class="hidden">
+ <aside>
+  <div class="brand">
+   <svg viewBox="0 0 26 31" aria-hidden="true">
+    <defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs>
+    <path d="M2 2h14l8 8v17a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="none" stroke="url(#lg)" stroke-width="2"/>
+    <path d="M16 2v8h8" fill="none" stroke="url(#lg)" stroke-width="2"/>
+    <line x1="5" y1="15" x2="16" y2="15" stroke="#22d3ee" stroke-width="2"/>
+    <line x1="5" y1="20" x2="13" y2="20" stroke="#7c5cff" stroke-width="2"/>
+   </svg>
+   <div><b>DocSeek</b><small>mini search engine</small></div>
+  </div>
+  <nav class="nav">
+   <button data-view="dashboard" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Dashboard</button>
+   <button data-view="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Search</button>
+   <button data-view="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+   <button id="navVoice"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Voice agent</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="user">
+   <div class="avatar" id="avatar">U</div>
+   <div class="who"><b id="userName"></b><small id="userHandle"></small></div>
+   <button class="icon-btn" id="logoutBtn" type="button">Log out</button>
+  </div>
+ </aside>
+
+ <main>
+  <div class="topbar"><div class="clock" id="clock"></div><div class="muted">Press <kbd>/</kbd> to search</div></div>
+
+  <!-- DASHBOARD -->
+  <section class="view" id="v-dashboard">
+   <div class="glass welcome">
+    <div>
+     <div class="muted" id="greet">Hello</div>
+     <h2>Welcome back, <span id="welcomeName">friend</span></h2>
+     <p>Upload notes, then search across all of them. Results are ranked by relevance, and each one shows the sentence that matched.</p>
+     <div class="row-btns"><button class="btn" type="button" data-go="search">Start searching</button><button class="btn ghost" type="button" id="loadSamples">Load sample notes</button></div>
+    </div>
+    <canvas id="hero3d" aria-label="Rotating 3D document stack"></canvas>
+   </div>
+   <div class="stats">
+    <div class="glass stat"><small>Documents</small><b id="sDocs">0</b></div>
+    <div class="glass stat"><small>Searchable</small><b id="sOk">0</b></div>
+    <div class="glass stat"><small>Words indexed</small><b id="sWords">0</b></div>
+    <div class="glass stat"><small>Searches run</small><b id="sSearches">0</b></div>
+   </div>
+   <div class="grid2">
+    <div class="glass panel">
+     <h3>Upload documents</h3>
+     <p>Drop PDF files here. Empty, scanned or password-protected PDFs are flagged and skipped, so they never break the index.</p>
+     <div class="drop" id="drop">
+      <div class="big">&#8679;</div>
+      <b>Drag files here or click to browse</b>
+      <span class="muted">PDF files only (selectable text, up to 25 MB)</span>
+     </div>
+     <input type="file" id="fileIn" multiple accept=".pdf,application/pdf" class="hidden">
+    </div>
+    <div class="glass panel">
+     <h3>Your documents</h3>
+     <p>Click View to read a file, or remove it with the cross.</p>
+     <div class="doc-list" id="docList"></div>
+    </div>
+   </div>
+  </section>
+
+  <!-- SEARCH -->
+  <section class="view hidden" id="v-search">
+   <div class="glass search-hero">
+    <div class="search-box">
+     <svg class="glyph" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+     <input type="text" id="q" placeholder='Search your documents, e.g. ginger or "search latency"' autocomplete="off">
+     <button class="btn" id="go" type="button">Search</button>
+     <div id="sugg" class="hidden" role="listbox"></div>
+    </div>
+    <div class="hint">
+     Try:
+     <button class="chip" type="button" data-q="ginger">ginger</button>
+     <button class="chip" type="button" data-q="search latency">search latency</button>
+     <button class="chip" type="button" data-q="beach">beach</button>
+     Use <kbd>"quotes"</kbd> for an exact phrase.
+    </div>
+   </div>
+   <div class="meta-line" id="meta"></div>
+   <div id="results"></div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="view hidden" id="v-history">
+   <div class="glass panel">
+    <div class="topbar" style="margin-bottom:14px">
+     <div><h3>Search history</h3><p class="muted" style="font-size:14px;margin-top:4px">Click a query to run it again.</p></div>
+     <button class="btn ghost" type="button" id="clearHist">Clear history</button>
+    </div>
+    <div id="histList"></div>
+   </div>
+  </section>
+
+  <!-- VOICE AGENT -->
+  <button id="orb" type="button" title="Voice agent" aria-label="Open voice agent"></button>
+  <div id="agent" class="glass closed">
+   <div class="agent-head"><b><span class="dot"></span>DocSeek Voice Agent</b><button class="icon-btn" id="agentClose" type="button">Close</button></div>
+   <div id="agentLog"></div>
+   <div class="agent-input">
+    <input type="text" id="agentIn" placeholder='Type or speak: "search for ginger"' autocomplete="off">
+    <button class="round" id="mic" type="button" title="Speak">Mic</button>
+   </div>
+   <label class="toggle-sp"><input type="checkbox" id="spk" checked> Speak replies aloud</label>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal" class="hidden">
+   <div class="glass box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+     <h3 id="mTitle" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h3>
+     <button class="icon-btn" id="mClose" type="button">Close</button>
+    </div>
+    <pre id="mBody"></pre>
+   </div>
+  </div>
+ </main>
+</section>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers ---------- */
+const $  = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('Browser storage is full or blocked'); return false; } };
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
+
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+async function hashPw(p) {
+  if (window.crypto && crypto.subtle) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  let h = 5381; for (const c of p) h = ((h << 5) + h + c.charCodeAt(0)) | 0;
+  return 'djb' + (h >>> 0).toString(16);
+}
+
+/* ---------- text analysis ---------- */
+const STOP = new Set('the a an and or of to in on for is are was were it this that with as at by from be we our i you they he she not but if so do'.split(' '));
+const tokenize = s => (String(s).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []);
+const mkDoc = (name, text) => ({ id: uid(), name, text, size: new Blob([text]).size, status: 'ok', error: '', addedAt: Date.now() });
+
+const SAMPLE = [
+ { name: 'Project kickoff notes.txt', text: 'Kickoff meeting for the new search platform. The team agreed that every document must be ranked by relevance, not by date. Priya will own the ingestion pipeline and Sam will design the dashboard. The first working prototype is due on the second Friday of January.' },
+ { name: 'Masala chai recipe.md', text: 'Simmer water with crushed ginger, cardamom pods and a cinnamon stick for five minutes. Add milk and black tea leaves, bring to a boil twice, then strain. Sweeten to taste. Fresh ginger gives a sharper flavour than dried ginger powder.' },
+ { name: 'Goa trip plan.txt', text: 'Three days in Goa. Day one: beach walk at Palolem and a seafood dinner by the water. Day two: old churches in Old Goa and a sunset cruise on the Mandovi river. Book train tickets early because weekend trains fill up fast.' },
+ { name: 'Weekly report - latency.txt', text: 'Search latency dropped after we added an inverted index. The median query now finishes in under twenty milliseconds on the sample corpus. Remaining work: snippet highlighting for very long files and better stop-word handling in the ranking step.' },
+ { name: 'Reading list.csv', text: 'title,author,status\nDesigning Data-Intensive Applications,Martin Kleppmann,reading\nThe Pragmatic Programmer,Hunt and Thomas,finished\nInformation Retrieval basics,Manning et al.,queued' }
+];
+
+/* ---------- state ---------- */
+let profile = '';
+let me = null;
+let data = { docs: [], history: [], searches: 0, seeded: false };
+let idxCache = null;
+async function api(path, method = 'GET', body) {
+  const down = 'Backend not running. In a terminal run "node server.js", then open http://localhost:3000 (not Live Server).';
+  let r;
+  try { r = await fetch('/api' + path, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined }); }
+  catch (e) { throw Object.assign(new Error(down), { status: 0 }); }
+  let j = null; try { j = await r.json(); } catch (e) { /* no JSON body */ }
+  if (!j && (r.status === 404 || r.status === 405 || r.ok)) throw Object.assign(new Error(down), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error((j && j.error) || 'Request failed (' + r.status + ')'), { status: r.status });
+  return j;
+}
+// Saves go to the server, debounced so rapid edits become one request.
+let saveT;
+async function flush() {
+  if (!me) return;
+  try { await api('/data', 'PUT', data); } catch (e) { toast(e.status === 401 ? 'Session expired. Please sign in again.' : 'Could not save to the server: ' + e.message); }
+}
+const persist = () => { clearTimeout(saveT); saveT = setTimeout(flush, 400); };
+
+/* ---------- auth ---------- */
+let mode = 'in';
+function setMode(m) {
+  mode = m;
+  $('#tabIn').classList.toggle('on', m === 'in');
+  $('#tabUp').classList.toggle('on', m === 'up');
+  $('#nameField').classList.toggle('hidden', m === 'in');
+  $('#submitBtn').textContent = m === 'in' ? 'Sign in' : 'Create account';
+  $('#authErr').textContent = '';
+  $('#authErr').classList.remove('ok');
+}
+$('#tabIn').onclick = () => setMode('in');
+$('#tabUp').onclick = () => setMode('up');
+
+async function authSubmit(e) {
+  e.preventDefault();
+  const name = $('#fName').value.trim();
+  const u = $('#fUser').value.trim().toLowerCase();
+  const p = $('#fPass').value;
+  const err = m => { $('#authErr').textContent = m; };
+  if (!/^[a-z0-9_.-]{3,20}$/.test(u)) return err('Username: 3 to 20 letters, numbers, _ . or -');
+  if (p.length < 6) return err('Password must be at least 6 characters');
+  $('#submitBtn').disabled = true;
+  try {
+    if (mode === 'up') {
+      if (!name) return err('Please enter a display name');
+      await api('/register', 'POST', { username: u, password: p, name });
+      setMode('in');
+      $('#fUser').value = u;
+      $('#fPass').value = '';
+      $('#fPass').focus();
+      $('#authErr').textContent = 'Registration completed. Please sign in with your password.';
+      $('#authErr').classList.add('ok');
+    } else {
+      $('#authErr').classList.remove('ok');
+      signIn(await api('/login', 'POST', { username: u, password: p }));
+    }
+  } catch (ex) { err(ex.message); }
+  finally { $('#submitBtn').disabled = false; }
+}
+async function demoLogin() {
+  try { signIn(await api('/login', 'POST', { username: 'demo', password: 'demo123' })); }
+  catch (ex) { $('#authErr').textContent = ex.message; }
+}
+function signIn(r) {
+  me = r.username; profile = r.name;
+  data = Object.assign({ docs: [], history: [], searches: 0, seeded: false }, r.data || {});
+  if (!data.seeded) {
+    data.docs = SAMPLE.map(s => mkDoc(s.name, s.text));
+    data.seeded = true;
+    persist();
+  }
+  idxCache = null;
+  bootApp();
+}
+async function signOut() {
+  clearTimeout(saveT);
+  await flush();
+  try { await api('/logout', 'POST'); } catch (e) { /* ignore */ }
+  me = null; profile = '';
+  data = { docs: [], history: [], searches: 0, seeded: false };
+  idxCache = null;
+  $('#app').classList.add('hidden');
+  $('#auth').classList.remove('hidden');
+  $('#authForm').reset();
+  $('#agentLog').innerHTML = '';
+  $('#agent').classList.add('closed');
+  setMode('in');
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+$('#authForm').addEventListener('submit', authSubmit);
+$('#demoBtn').onclick = demoLogin;
+$('#logoutBtn').onclick = signOut;
+
+/* ---------- app boot & views ---------- */
+function bootApp() {
+  const u = { name: profile };
+  $('#auth').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  $('#userName').textContent = u.name;
+  $('#userHandle').textContent = '@' + me;
+  $('#avatar').textContent = u.name.charAt(0).toUpperCase();
+  $('#welcomeName').textContent = u.name.split(' ')[0];
+  $('#greet').textContent = greeting();
+  $('#agentLog').innerHTML = '';
+  agentLine(`Hi ${u.name.split(' ')[0]}, I am your voice agent. Try "search for ginger", "open history", or "help".`, 'bot');
+  showView('dashboard');
+}
+
+function showView(v) {
+  $$('.view').forEach(s => s.classList.toggle('hidden', s.id !== 'v-' + v));
+  $$('.nav button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  if (v === 'dashboard') renderDashboard();
+  if (v === 'history') renderHistory();
+  sgClose();
+  if (v === 'search') { renderResults(null, $('#q').value); setTimeout(() => $('#q').focus(), 60); }
+}
+$$('.nav button[data-view]').forEach(b => b.onclick = () => showView(b.dataset.view));
+$$('[data-go]').forEach(b => b.onclick = () => showView(b.dataset.go));
+
+function tickClock() {
+  $('#clock').textContent = new Date().toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+}
+setInterval(tickClock, 20000); tickClock();
+
+/* ---------- indexing & ranking (BM25) ---------- */
+function getIndex() {
+  if (idxCache) return idxCache;
+  const ok = data.docs.filter(d => d.status === 'ok');
+  const df = new Map(); let total = 0;
+  const info = ok.map(d => {
+    const toks = tokenize(d.text); total += toks.length;
+    const tf = new Map();
+    toks.forEach(t => tf.set(t, (tf.get(t) || 0) + 1));
+    tf.forEach((_, t) => df.set(t, (df.get(t) || 0) + 1));
+    return { doc: d, tf, len: toks.length };
+  });
+  return (idxCache = { info, df, N: ok.length, avgdl: ok.length ? total / ok.length : 1 });
+}
+
+function runSearch(raw) {
+  const t0 = performance.now();
+  const pm = raw.match(/"([^"]+)"/);
+  const phrase = pm ? pm[1].trim().toLowerCase() : '';
+  let terms = [...new Set(tokenize(raw))];
+  const content = terms.filter(t => !STOP.has(t));
+  if (content.length) terms = content;
+  if (!terms.length) return { results: [], terms: [], phrase, ms: 0 };
+
+  const I = getIndex();
+  const k1 = 1.5, b = 0.75;
+  const out = [];
+  for (const e of I.info) {
+    let score = 0; const matched = [];
+    for (const t of terms) {
+      const f = e.tf.get(t); if (!f) continue;
+      matched.push(t);
+      const n = I.df.get(t);
+      const idf = Math.log(1 + (I.N - n + 0.5) / (n + 0.5));
+      score += idf * (f * (k1 + 1)) / (f + k1 * (1 - b + b * e.len / I.avgdl));
+    }
+    if (!matched.length) continue;
+    const phraseHit = !!phrase && e.doc.text.toLowerCase().includes(phrase);
+    if (phraseHit) score *= 1.5;
+    if (terms.some(t => e.doc.name.toLowerCase().includes(t))) score *= 1.1;
+    out.push({ doc: e.doc, score, matched, phraseHit });
+  }
+  out.sort((x, y) => y.score - x.score || x.doc.name.localeCompare(y.doc.name));
+  return { results: out, terms, phrase, ms: performance.now() - t0 };
+}
+
+function snippet(text, terms, phrase) {
+  const lower = text.toLowerCase();
+  let pos = phrase ? lower.indexOf(phrase) : -1;
+  if (pos < 0) terms.forEach(t => { const i = lower.indexOf(t); if (i >= 0 && (pos < 0 || i < pos)) pos = i; });
+  if (pos < 0) pos = 0;
+  const from = Math.max(0, pos - 70), to = Math.min(text.length, pos + 170);
+  const s = text.slice(from, to).replace(/\s+/g, ' ').trim();
+  const alts = [phrase, ...terms].filter(Boolean).sort((a, b) => b.length - a.length).map(reEsc);
+  const parts = alts.length ? s.split(new RegExp('(' + alts.join('|') + ')', 'gi')) : [s];
+  const html = parts.map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join('');
+  return (from > 0 ? '… ' : '') + html + (to < text.length ? ' …' : '');
+}
+
+/* ---------- file reading (handles empty / unreadable files) ---------- */
+const BINARY_EXT = /\.(docx?|xlsx?|pptx?|png|jpe?g|gif|webp|zip|rar|7z|exe|dll|mp3|mp4|mov)$/i;
+const PDF_EXT = /\.pdf$/i;
+const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_PDF_BYTES = 25 * 1024 * 1024;
+
+// Extracts the selectable text of every page with pdf.js (loaded from CDN).
+async function extractPdf(file) {
+  if (typeof pdfjsLib === 'undefined') throw new Error('PDF reader did not load. Check your internet connection.');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const buf = await file.arrayBuffer();
+  if (new TextDecoder('latin1').decode(new Uint8Array(buf, 0, Math.min(1024, buf.byteLength))).indexOf('%PDF-') < 0) throw new Error('Not a valid PDF file');
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const pages = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    pages.push(tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join(''));
+  }
+  return pages.join('\n\n');
+}
+
+function readFile(file) {
+  return new Promise(resolve => {
+    const d = { id: uid(), name: file.name || 'untitled', size: file.size || 0, text: '', status: 'ok', error: '', addedAt: Date.now() };
+    const fail = (status, error) => { d.status = status; d.error = error; resolve(d); };
+    const isPdf = PDF_EXT.test(d.name);
+    if (!d.size) return fail('empty', 'File is empty');
+    if (d.size > (isPdf ? MAX_PDF_BYTES : MAX_BYTES)) return fail('error', isPdf ? 'Over the 25 MB limit' : 'Over the 5 MB limit');
+    if (BINARY_EXT.test(d.name)) return fail('error', 'Binary format, text search cannot read it');
+    if (isPdf) {
+      return extractPdf(file).then(text => {
+        if (!text.trim()) return fail('error', 'PDF has no selectable text (scanned image, OCR needed)');
+        d.text = text; resolve(d);
+      }).catch(err => {
+        const pwd = err && err.name === 'PasswordException';
+        fail('error', pwd ? 'Password-protected PDF' : (err && err.message) || 'Could not read PDF');
+      });
+    }
+    try {
+      const fr = new FileReader();
+      fr.onload = () => {
+        const txt = typeof fr.result === 'string' ? fr.result : '';
+        if (txt.slice(0, 4096).includes('\u0000')) return fail('error', 'Looks like binary data');
+        if (!txt.trim()) return fail('empty', 'No text inside');
+        d.text = txt; resolve(d);
+      };
+      fr.onerror = () => fail('error', 'Could not open file');
+      fr.readAsText(file);
+    } catch (err) {
+      fail('error', 'Could not open file');
+    }
+  });
+}
+
+async function addFiles(list) {
+  const all = Array.from(list || []);
+  const files = all.filter(f => PDF_EXT.test(f.name || '') || f.type === 'application/pdf');
+  if (all.length > files.length) toast(`${all.length - files.length} file(s) ignored: only PDF files are accepted`);
+  if (!files.length) return;
+  if (data.docs.length + files.length > 60) return toast('The limit is 60 documents');
+  toast(`Reading ${files.length} file(s)…`);
+  const made = [];
+  for (const f of files) made.push(await readFile(f));
+  data.docs.unshift(...made);
+  idxCache = null; persist(); renderDashboard();
+  const ok = made.filter(d => d.status === 'ok').length;
+  toast(`${ok} indexed · ${made.length - ok} skipped (empty or unreadable)`);
+}
+
+/* ---------- dashboard ---------- */
+const BADGE = { ok: ['ok', 'Indexed'], empty: ['warn', 'Empty'], error: ['bad', 'Skipped'] };
+function docRow(d) {
+  const [cls, label] = BADGE[d.status] || BADGE.error;
+  const words = d.status === 'ok' ? tokenize(d.text).length : 0;
+  const meta = [fmtSize(d.size), d.status === 'ok' ? words.toLocaleString() + ' words' : '', d.error].filter(Boolean).join(' · ');
+  return `<div class="doc-row" data-id="${d.id}">
+    <div class="doc-ico"></div>
+    <div class="doc-main"><div class="doc-name">${esc(d.name)}</div><div class="doc-meta">${esc(meta)}</div></div>
+    <span class="badge ${cls}">${label}</span>
+    <button class="icon-btn" type="button" data-act="view">View</button>
+    <button class="icon-btn danger" type="button" data-act="del" title="Remove">✕</button>
+  </div>`;
+}
+function renderDashboard() {
+  const ok = data.docs.filter(d => d.status === 'ok');
+  const words = ok.reduce((n, d) => n + tokenize(d.text).length, 0);
+  $('#sDocs').textContent = data.docs.length;
+  $('#sOk').textContent = ok.length;
+  $('#sWords').textContent = words.toLocaleString();
+  $('#sSearches').textContent = data.searches;
+  $('#docList').innerHTML = data.docs.length
+    ? data.docs.map(docRow).join('')
+    : '<div class="empty">No documents yet. Upload a file or load the sample notes.</div>';
+}
+$('#docList').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const id = btn.closest('.doc-row').dataset.id;
+  const d = data.docs.find(x => x.id === id); if (!d) return;
+  if (btn.dataset.act === 'view') return openModal(d);
+  data.docs = data.docs.filter(x => x.id !== id);
+  idxCache = null; persist(); renderDashboard();
+  toast('Removed ' + d.name);
+});
+$('#loadSamples').onclick = () => {
+  const names = new Set(data.docs.map(d => d.name));
+  const add = SAMPLE.filter(s => !names.has(s.name)).map(s => mkDoc(s.name, s.text));
+  if (!add.length) return toast('Sample notes are already loaded');
+  data.docs.unshift(...add); idxCache = null; persist(); renderDashboard();
+  toast(`Added ${add.length} sample note(s)`);
+};
+
+const drop = $('#drop'), fileIn = $('#fileIn');
+drop.onclick = () => fileIn.click();
+fileIn.onchange = () => { addFiles(fileIn.files); fileIn.value = ''; };
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+
+/* ---------- modal ---------- */
+function openModal(d) {
+  $('#mTitle').textContent = d.name;
+  $('#mBody').textContent = d.status === 'ok' ? d.text.slice(0, 20000) : '(' + (d.error || 'No content') + ')';
+  $('#modal').classList.remove('hidden');
+}
+$('#mClose').onclick = () => $('#modal').classList.add('hidden');
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') $('#modal').classList.add('hidden'); });
+
+/* ---------- search ---------- */
+function doSearch(q) {
+  const res = runSearch(q);
+  const clean = q.trim();
+  if (clean) {
+    data.searches++;
+    data.history = [{ q: clean, at: Date.now(), count: res.results.length },
+      ...data.history.filter(h => h.q.toLowerCase() !== clean.toLowerCase())].slice(0, 50);
+    persist();
+  }
+  renderResults(res, q);
+  return res;
+}
+
+function renderResults(res, q) {
+  const ok = data.docs.filter(d => d.status === 'ok').length;
+  const skipped = data.docs.length - ok;
+  const box = $('#results');
+  if (!data.docs.length) {
+    $('#meta').textContent = '';
+    box.innerHTML = '<div class="empty">Nothing indexed yet. Go to the dashboard to upload files or load the sample notes.</div>';
+    return;
+  }
+  $('#meta').textContent = `${ok} searchable · ${skipped} skipped${res ? ` · ${res.results.length} result(s) in ${res.ms.toFixed(1)} ms` : ''}`;
+  if (!q.trim() || !res) { box.innerHTML = '<div class="empty">Type a word or phrase to rank your documents by relevance.</div>'; return; }
+  if (!res.results.length) { box.innerHTML = `<div class="empty">No document matches "${esc(q)}". Try a shorter or different word.</div>`; return; }
+  const max = res.results[0].score || 1;
+  box.innerHTML = res.results.map((r, i) => {
+    const pct = Math.max(4, Math.round(r.score / max * 100));
+    return `<article class="glass result" style="animation-delay:${i * 70}ms">
+      <div class="rank">#${i + 1}</div>
+      <div style="min-width:0">
+        <header><h3>${esc(r.doc.name)}</h3><span class="score">${pct}% match</span></header>
+        <div class="bar"><span style="width:${pct}%"></span></div>
+        <p class="snippet">${snippet(r.doc.text, res.terms, res.phrase)}</p>
+        <footer>
+          <span>${r.matched.length} of ${res.terms.length} terms matched${r.phraseHit ? ' · exact phrase found' : ''}</span>
+          <button class="icon-btn" type="button" data-open="${r.doc.id}">Open file</button>
+        </footer>
+      </div>
+    </article>`;
+  }).join('');
+}
+$('#results').addEventListener('click', e => {
+  const b = e.target.closest('[data-open]'); if (!b) return;
+  const d = data.docs.find(x => x.id === b.dataset.open); if (d) openModal(d);
+});
+$('#go').onclick = () => { sgClose(); doSearch($('#q').value); };
+/* ---------- keyword suggestions: which file contains the word ---------- */
+function getInv() {
+  const I = getIndex();
+  if (I.inv) return I.inv;
+  const inv = new Map();
+  I.info.forEach(e => e.tf.forEach((f, t) => {
+    if (t.length < 2 || STOP.has(t)) return;
+    let a = inv.get(t); if (!a) inv.set(t, a = []);
+    a.push({ name: e.doc.name, f });
+  }));
+  return (I.inv = inv);
+}
+function editDist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (cur[j] < best) best = cur[j];
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function suggestFor(word) {
+  const inv = getInv(), out = [];
+  for (const [t, docs] of inv) if (t.startsWith(word)) out.push({ t, docs, total: docs.reduce((n, d) => n + d.f, 0), exact: t === word });
+  out.sort((a, b) => b.exact - a.exact || b.docs.length - a.docs.length || b.total - a.total || a.t.localeCompare(b.t));
+  if (out.length) return { list: out.slice(0, 6), fuzzy: false };
+  if (word.length < 4) return { list: [], fuzzy: false };
+  const max = word.length >= 7 ? 2 : 1, near = [];
+  for (const [t, docs] of inv) { const d = editDist(word, t, max); if (d <= max) near.push({ t, docs, d, total: docs.reduce((n, x) => n + x.f, 0) }); }
+  near.sort((a, b) => a.d - b.d || b.docs.length - a.docs.length || b.total - a.total);
+  return { list: near.slice(0, 5), fuzzy: true };
+}
+let sgItems = [], sgOn = -1, sgWord = '';
+const sgBox = $('#sugg');
+function sgClose() { sgBox.classList.add('hidden'); sgItems = []; sgOn = -1; }
+function sgRender() {
+  const m = $('#q').value.match(/([\p{L}\p{N}]+)$/u);
+  sgWord = m ? m[1].toLowerCase() : '';
+  if (!sgWord || !data.docs.length) return sgClose();
+  const r = suggestFor(sgWord);
+  if (!r.list.length) return sgClose();
+  sgItems = r.list.map(x => x.t); sgOn = -1;
+  sgBox.innerHTML = `<div class="sg-title">${r.fuzzy ? 'Did you mean' : 'Keywords found in your files'}</div>` + r.list.map((x, i) => {
+    const names = x.docs.slice().sort((a, b) => b.f - a.f).map(d => d.name);
+    const word = r.fuzzy ? esc(x.t) : `<b>${esc(x.t.slice(0, sgWord.length))}</b>${esc(x.t.slice(sgWord.length))}`;
+    const more = names.length > 2 ? ` +${names.length - 2} more` : '';
+    return `<div class="sg-row" role="option" data-i="${i}"><span class="sg-word">${word}</span>` +
+      `<span class="sg-files">in <em>${esc(names[0])}</em>${names[1] ? ', <em>' + esc(names[1]) + '</em>' : ''}${more}</span>` +
+      `<span class="sg-n">${names.length} ${names.length === 1 ? 'file' : 'files'}</span></div>`;
+  }).join('');
+  sgBox.classList.remove('hidden');
+}
+function sgPick(i) {
+  const q = $('#q');
+  q.value = q.value.replace(/([\p{L}\p{N}]+)$/u, sgItems[i]);
+  sgClose(); doSearch(q.value);
+}
+function sgHighlight() { $$('.sg-row', sgBox).forEach((r, i) => r.classList.toggle('on', i === sgOn)); }
+$('#q').addEventListener('input', sgRender);
+$('#q').addEventListener('focus', sgRender);
+$('#q').addEventListener('blur', () => setTimeout(sgClose, 150));
+sgBox.addEventListener('mousedown', e => { const r = e.target.closest('.sg-row'); if (r) { e.preventDefault(); sgPick(+r.dataset.i); } });
+$('#q').addEventListener('keydown', e => {
+  const open = !sgBox.classList.contains('hidden') && sgItems.length;
+  if (open && e.key === 'ArrowDown') { e.preventDefault(); sgOn = (sgOn + 1) % sgItems.length; return sgHighlight(); }
+  if (open && e.key === 'ArrowUp') { e.preventDefault(); sgOn = (sgOn - 1 + sgItems.length) % sgItems.length; return sgHighlight(); }
+  if (e.key === 'Escape') return sgClose();
+  if (e.key === 'Enter') { if (open && sgOn >= 0) return sgPick(sgOn); sgClose(); doSearch($('#q').value); }
+});
+$$('[data-q]').forEach(b => b.onclick = () => { $('#q').value = b.dataset.q; doSearch(b.dataset.q); });
+document.addEventListener('keydown', e => {
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (e.key === '/' && me && !/INPUT|TEXTAREA/.test(tag)) { e.preventDefault(); showView('search'); }
+});
+
+/* ---------- history ---------- */
+function renderHistory() {
+  const list = $('#histList');
+  if (!data.history.length) { list.innerHTML = '<div class="empty">No searches yet. Your queries will appear here.</div>'; return; }
+  list.innerHTML = data.history.map((h, i) => `
+    <div class="hist">
+      <div class="q" data-i="${i}">${esc(h.q)}</div>
+      <small>${h.count} result${h.count === 1 ? '' : 's'} · ${new Date(h.at).toLocaleString()}</small>
+      <button class="icon-btn danger" type="button" data-del="${i}" title="Remove">✕</button>
+    </div>`).join('');
+}
+$('#histList').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]'), q = e.target.closest('.q');
+  if (del) { data.history.splice(+del.dataset.del, 1); persist(); renderHistory(); return; }
+  if (q) { const h = data.history[+q.dataset.i]; if (!h) return; $('#q').value = h.q; showView('search'); doSearch(h.q); }
+});
+$('#clearHist').onclick = () => { data.history = []; persist(); renderHistory(); toast('History cleared'); };
+
+/* ---------- voice agent ---------- */
+const agentEl = $('#agent');
+function toggleAgent(force) {
+  const open = force === undefined ? agentEl.classList.contains('closed') : force;
+  agentEl.classList.toggle('closed', !open);
+  if (open) setTimeout(() => $('#agentIn').focus(), 60);
+}
+$('#orb').onclick = () => toggleAgent();
+$('#navVoice').onclick = () => toggleAgent();
+$('#agentClose').onclick = () => toggleAgent(false);
+
+function agentLine(text, who) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who; d.textContent = text;
+  const log = $('#agentLog'); log.appendChild(d); log.scrollTop = log.scrollHeight;
+}
+function speak(text) {
+  if (!$('#spk').checked || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice();
+  if (v) { u.voice = v; u.lang = v.lang; }
+  u.rate = 1; u.pitch = 1;   // normal pitch and speed
+  speechSynthesis.speak(u);
+}
+// Choose a female English voice; browsers expose different voices, so rank by name.
+const FEMALE = /female|samantha|karen|moira|tessa|veena|victoria|fiona|allison|ava|serena|susan|zira|hazel|aria|jenny|libby|sonia|natasha|heera|google us english/i;
+const MALE = /(^|[^a-z])male|alex|daniel|fred|tom\b|oliver|david|mark|rishi|george|james|ryan|guy|thomas|arthur|gordon|ravi|hemant/i;
+let voiceCache = null;
+function pickVoice() {
+  if (voiceCache) return voiceCache;
+  const vs = (speechSynthesis.getVoices() || []).filter(v => /^en/i.test(v.lang));
+  if (!vs.length) return null;
+  const score = v => (/female/i.test(v.name) ? 5 : 0) + (FEMALE.test(v.name) ? 4 : 0) - (!/female/i.test(v.name) && MALE.test(v.name) ? 8 : 0) + (/en-(IN|US|GB)/i.test(v.lang) ? 1 : 0) + (v.localService ? 0.5 : 0);
+  const best = vs.slice().sort((a, b) => score(b) - score(a))[0];
+  return (voiceCache = score(best) > 0 ? best : null);
+}
+if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', () => { voiceCache = null; });
+function agentSay(text) { agentLine(text, 'bot'); speak(text); }
+
+function agentHandle(raw) {
+  if (!me) return;
+  const t = raw.toLowerCase().replace(/[?!.]+$/, '').trim();
+  if (!t) return;
+  if (/^(help|what can you do)/.test(t))
+    return agentSay('Say "search for ginger" or "find search latency", "open history", "open dashboard", "how many documents", "clear history", or "log out".');
+  if (/\b(log ?out|sign ?out)\b/.test(t)) return signOut();
+  if (/clear (the |my )?history/.test(t)) { data.history = []; persist(); renderHistory(); return agentSay('Search history cleared.'); }
+  const nav = t.match(/^(?:open|go to|show|take me to)\s+(?:the\s+)?(dashboard|search|history|home)/);
+  if (nav) { const v = nav[1] === 'home' ? 'dashboard' : nav[1]; showView(v); return agentSay(`Opened ${v}.`); }
+  if (/how many (documents|files|docs)/.test(t)) {
+    const ok = data.docs.filter(d => d.status === 'ok').length;
+    return agentSay(`You have ${data.docs.length} documents, and ${ok} of them are searchable.`);
+  }
+  const m = t.match(/^(?:search(?: for)?|find|look up|look for)\s+(.+)/);
+  const q = (m ? m[1] : t).trim();
+  showView('search');
+  $('#q').value = q;
+  const res = doSearch(q);
+  if (!res.results.length) return agentSay(`I found nothing for ${q}. Try a different word.`);
+  const top = res.results[0];
+  const n = res.results.length;
+  agentSay(`I found ${n} matching ${n === 1 ? 'document' : 'documents'}. The top result is ${top.doc.name}.${top.phraseHit ? ' It contains your exact phrase.' : ''}`);
+}
+
+agentEl.querySelector('#agentIn').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.value.trim()) return;
+  const t = e.target.value; e.target.value = '';
+  agentLine(t, 'me'); agentHandle(t);
+});
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+function setListening(on) {
+  listening = on;
+  $('#mic').classList.toggle('on', on);
+  $('#orb').classList.toggle('listening', on);
+}
+if (SR) {
+  rec = new SR();
+  rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+  rec.onresult = e => { const t = e.results[0][0].transcript; agentLine(t, 'me'); agentHandle(t); };
+  rec.onerror = e => agentSay(e.error === 'not-allowed' ? 'Microphone permission was blocked. You can still type.' : 'I did not catch that. Please try again.');
+  rec.onend = () => setListening(false);
+} else {
+  $('#mic').disabled = true;
+  $('#mic').title = 'Voice input is not supported in this browser. Type instead.';
+}
+$('#mic').onclick = () => {
+  if (!rec) return;
+  if (listening) { rec.stop(); return; }
+  try { rec.start(); setListening(true); } catch (e) { setListening(false); }
+};
+
+/* ---------- Three.js: 3D background + hero document stack ---------- */
+function makeDoc(color) {
+  const w = 1.6, h = 2.1, f = 0.5;               // page size and folded corner
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2, -h / 2); s.lineTo(w / 2, -h / 2); s.lineTo(w / 2, h / 2 - f);
+  s.lineTo(w / 2 - f, h / 2); s.lineTo(-w / 2, h / 2); s.lineTo(-w / 2, -h / 2);
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: false });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x0f1530, emissive: color, emissiveIntensity: 0.25, metalness: 0.2, roughness: 0.4, transparent: true, opacity: 0.92 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color })));
+  const lineMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75 });
+  for (let i = 0; i < 6; i++) {
+    const len = (i % 3 === 2) ? 0.6 : 1.1;
+    const bar = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.04), lineMat);
+    bar.position.set(-0.15, 0.7 - i * 0.22, 0.06);
+    mesh.add(bar);
+  }
+  const g = new THREE.Group(); g.add(mesh);
+  return g;
+}
+
+let mx = 0, my = 0;
+window.addEventListener('mousemove', e => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; });
+
+function initThree() {
+  if (typeof THREE === 'undefined') return;   // CDN blocked: the app still works without 3D
+
+  const r = new THREE.WebGLRenderer({ canvas: $('#bg'), antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  r.setSize(innerWidth, innerHeight, false);
+  const sc = new THREE.Scene();
+  sc.fog = new THREE.FogExp2(0x070a12, 0.03);
+  const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 200);
+  cam.position.z = 16;
+  sc.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const l1 = new THREE.PointLight(0x7c5cff, 2.2, 60); l1.position.set(-10, 8, 12); sc.add(l1);
+  const l2 = new THREE.PointLight(0x22d3ee, 2, 60); l2.position.set(10, -8, 10); sc.add(l2);
+
+  const floaters = [];
+  const cols = [0x22d3ee, 0x7c5cff, 0xe8ecff];
+  for (let i = 0; i < 26; i++) {
+    const m = makeDoc(cols[i % 3]);
+    m.position.set((Math.random() - 0.5) * 40, (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 18 - 6);
+    m.scale.setScalar(0.8 + Math.random() * 0.9);
+    m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    m.userData = { rx: (Math.random() - 0.5) * 0.006, ry: (Math.random() - 0.5) * 0.008, y: m.position.y, ph: Math.random() * Math.PI * 2 };
+    sc.add(m); floaters.push(m);
+  }
+  const N = 700, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N * 3; i++) pos[i] = (Math.random() - 0.5) * 70;
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const stars = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0x9fb4ff, size: 0.07, transparent: true, opacity: 0.55 }));
+  sc.add(stars);
+
+  window.addEventListener('resize', () => {
+    r.setSize(innerWidth, innerHeight, false);
+    cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
+  });
+
+  // hero: stack of 3D documents
+  const hc = $('#hero3d');
+  const hr = new THREE.WebGLRenderer({ canvas: hc, antialias: true, alpha: true });
+  hr.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const hs = new THREE.Scene();
+  const hcam = new THREE.PerspectiveCamera(40, 1.1, 0.1, 50);
+  hcam.position.z = 6.4;
+  hs.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const hl = new THREE.PointLight(0x22d3ee, 3, 30); hl.position.set(3, 3, 5); hs.add(hl);
+  const stack = new THREE.Group();
+  [0x7c5cff, 0x4f8bff, 0x22d3ee, 0xe8ecff].forEach((c, i) => {
+    const g = makeDoc(c); g.position.set(0, 0, -i * 0.22); g.rotation.z = i * 0.06; stack.add(g);
+  });
+  hs.add(stack);
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    floaters.forEach(m => {
+      m.rotation.x += m.userData.rx; m.rotation.y += m.userData.ry;
+      m.position.y = m.userData.y + Math.sin(now * 0.0006 + m.userData.ph) * 0.7;
+    });
+    stars.rotation.y = now * 0.00002;
+    cam.position.x += (mx * 4 - cam.position.x) * 0.03;
+    cam.position.y += (-my * 3 - cam.position.y) * 0.03;
+    cam.lookAt(0, 0, 0);
+    r.render(sc, cam);
+
+    if (hc.offsetParent !== null) {          // only draw when the dashboard is visible
+      const pr = hr.getPixelRatio(), w = hc.clientWidth, h = hc.clientHeight;
+      if (w && hc.width !== Math.floor(w * pr)) { hr.setSize(w, h, false); hcam.aspect = w / h; hcam.updateProjectionMatrix(); }
+      stack.rotation.y = Math.sin(now * 0.0007) * 0.5 + mx * 0.8;
+      stack.rotation.x = my * 0.4;
+      stack.position.y = Math.sin(now * 0.001) * 0.12;
+      hr.render(hs, hcam);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- start ---------- */
+initThree();
+// Restore the session from the server cookie, if there is one.
+api('/me').then(signIn).catch(() => {});
+})();
+</script>
+</body>
+</html>
